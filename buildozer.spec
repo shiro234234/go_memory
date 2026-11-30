@@ -17,6 +17,9 @@ android.ndk = 25b
 android.accept_sdk_license = True
 android.allow_backup = True
 
+# python-for-android を、Kivy 2.3.0（Python 3.11）で動く版に固定する（最新版は Python 3.14 になり合わない）
+p4a.branch = v2024.01.21
+
 [buildozer]
 log_level = 2
 warn_on_root = 1
