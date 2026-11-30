@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04    # ubuntu-latest は新しすぎてビルドが通らないことがあるため固定
     timeout-minutes: 90
     steps:
       - name: Checkout
@@ -22,7 +22,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk autoconf libtool pkg-config \
-            zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev build-essential ccache
+            zlib1g-dev libncurses-dev cmake libffi-dev libssl-dev libltdl-dev build-essential ccache
 
       - name: Install Buildozer
         run: |
