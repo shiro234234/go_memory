@@ -30,7 +30,20 @@ jobs:
           pip install buildozer "cython<3" virtualenv
 
       - name: Build APK
-        run: buildozer -v android debug
+        shell: bash
+        run: |
+          buildozer -v android debug 2>&1 | tee build.log
+
+      - name: Show the end of the log (only on failure)
+        if: failure()
+        run: tail -n 150 build.log
+
+      - name: Upload full log (only on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
