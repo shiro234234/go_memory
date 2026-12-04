@@ -632,6 +632,28 @@ class GoApp(App):
             Clock.schedule_once(lambda dt: self.choose_size(first=True), 0.2)
         return self.root_w
 
+    def on_start(self):
+        self._follow_system_rotation()
+
+    def _follow_system_rotation(self):
+        """Android: 本体の「画面の自動回転」の設定に従う（オフなら回転しない、オンなら端末の向きに合わせる）。"""
+        if platform != 'android':
+            return
+        try:
+            from android.runnable import run_on_ui_thread
+            from jnius import autoclass
+            activity = autoclass('org.kivy.android.PythonActivity').mActivity
+
+            @run_on_ui_thread
+            def set_orientation():
+                try:
+                    activity.setRequestedOrientation(-1)    # SCREEN_ORIENTATION_UNSPECIFIED（システムの設定に従う）
+                except Exception:
+                    activity.setRequestedOrientation(2)     # SCREEN_ORIENTATION_USER
+            set_orientation()
+        except Exception as e:                              # 設定できなくてもアプリは続行する
+            print('rotation setup failed:', e)
+
     # ---- 設定 ----
     def _prefs_path(self):
         return os.path.join(self.user_data_dir, 'prefs.json')
