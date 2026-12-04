@@ -4,7 +4,7 @@ package.name = henkazu
 package.domain = org.gokifu
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,ttf,otf,ttc
-version = 1.0.0
+version = 1.0.2
 requirements = python3,kivy==2.3.0
 orientation = all
 fullscreen = 0
