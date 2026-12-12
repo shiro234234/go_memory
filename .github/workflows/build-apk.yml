@@ -37,6 +37,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer "cython<3" virtualenv
 
+      - name: Pre-install Android build-tools (buildozer picks the newest, even a preview that fails)
+        run: |
+          SDK="$HOME/.buildozer/android/platform/android-sdk"
+          mkdir -p "$SDK"
+          cd "$SDK"
+          curl -fsSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-6514223_latest.zip
+          unzip -q cmdtools.zip
+          yes | "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" --licenses > /dev/null || true
+          "$SDK/tools/bin/sdkmanager" --sdk_root="$SDK" "platform-tools" "build-tools;37.0.0"
+          ls "$SDK/build-tools"
+
       - name: Restore signing key (so the app can be updated in place)
         if: env.KEYSTORE_B64 != ''
         run: |
