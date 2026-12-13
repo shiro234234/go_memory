@@ -234,7 +234,7 @@ class BoardView(Widget):
                 Line(circle=(self._x(last[1]), self._y(last[0]), cell * 0.14), width=1.6)
             if m.score_mode:
                 self._score_overlay(m, cell)
-            else:
+            elif self.app.show_previews:
                 self._previews(m, cur, rad, cell, view)
 
     def _score_overlay(self, m, cell):
@@ -376,6 +376,7 @@ class RootLayout(FloatLayout):
 
         self.grid = GridLayout(cols=3, spacing=dp(4), size_hint_y=3)
         self.btn_score = None
+        self.btn_prev = None
         items = [
             ('パス', lambda: app.model.do_pass()),
             ('開始局面へ', lambda: app.model.go_to_start()),
@@ -386,12 +387,15 @@ class RootLayout(FloatLayout):
             ('地を数える', lambda: app.model.toggle_score_mode()),
             ('終局記録', app.on_result),
             ('死石を自動判定', lambda: app.model.auto_dead()),
+            ('記録を隠す', app.toggle_previews),
         ]
         for text, fn in items:
             b = Btn(text, font_size=sp(14))
             b.bind(on_release=lambda inst, fn=fn: fn())
             if text == '地を数える':
                 self.btn_score = b
+            elif text == '記録を隠す':
+                self.btn_prev = b
             self.grid.add_widget(b)
         p.add_widget(self.grid)
 
@@ -407,15 +411,15 @@ class RootLayout(FloatLayout):
             self.board.size = (w - panel_w, h)
             self.board.pos = (0, 0)
             self.grid.cols = 2
-            self.grid.size_hint_y = 5
+            self.grid.size_hint_y = 5            # 10個 ÷ 2列 = 5段
         else:
-            board_h = min(w, h - dp(300))
+            board_h = min(w, h - dp(350))
             self.board.size = (w, board_h)
             self.board.pos = (0, h - board_h)
             self.panel.size = (w, h - board_h)
             self.panel.pos = (0, 0)
             self.grid.cols = 3
-            self.grid.size_hint_y = 3
+            self.grid.size_hint_y = 4            # 10個 ÷ 3列 = 4段
         self.board.request()
 
     def refresh(self):
@@ -428,6 +432,8 @@ class RootLayout(FloatLayout):
         self.lbl_score.height = dp(54) if m.score_text else 0
         if self.btn_score is not None:
             self.btn_score.text = '計地を終える' if m.score_mode else '地を数える'
+        if self.btn_prev is not None:
+            self.btn_prev.text = '記録を隠す' if self.app.show_previews else '記録を表示'
         self.board.request()
 
 
@@ -612,6 +618,7 @@ class ResultDialog:
 class GoApp(App):
     title = '変化図記録'
     model = None
+    show_previews = True       # 記録済みの次の一手（薄い石と数字）を盤に出すか
 
     def build(self):
         core.set_data_dir(self.user_data_dir)
@@ -624,7 +631,9 @@ class GoApp(App):
         self.menu_view = None
         self.root_w = RootLayout(self)
         Window.bind(on_keyboard=self._on_keyboard)
-        saved = self._load_prefs().get('size')
+        prefs = self._load_prefs()
+        self.show_previews = bool(prefs.get('show_previews', True))
+        saved = prefs.get('size')
         if isinstance(saved, int) and core.MIN_SIZE <= saved <= core.MAX_SIZE:
             self.switch_size(saved)
         else:
@@ -673,6 +682,11 @@ class GoApp(App):
                 json.dump(prefs, f)
         except OSError:
             pass
+
+    def toggle_previews(self):
+        self.show_previews = not self.show_previews
+        self._save_prefs(show_previews=self.show_previews)
+        self.root_w.refresh()
 
     # ---- 路数の切り替え ----
     def switch_size(self, n):
