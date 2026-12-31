@@ -39,7 +39,7 @@ import go_core as core
 from go_core import BLACK, EMPTY, WHITE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-APP_VERSION = '1.0.6'      # buildozer.spec の version と同じ値にする（Android では端末に入っている版を直接読む）
+APP_VERSION = '1.0.7'      # buildozer.spec の version と同じ値にする（Android では端末に入っている版を直接読む）
 
 
 def app_version():
@@ -860,14 +860,23 @@ class GoApp(App):
             return True
         return False
 
+    def _clear_alive(self):
+        # main.py の「異常終了の印」を消す（ここまで来れば、画面は作れて動いていた）
+        try:
+            os.remove(os.path.join(os.environ.get('ANDROID_PRIVATE') or os.path.dirname(os.path.abspath(__file__)), 'alive.flag'))
+        except OSError:
+            pass
+
     def on_pause(self):
         if self.model:
             self.model.flush()
+        self._clear_alive()
         return True
 
     def on_stop(self):
         if self.model:
             self.model.flush()
+        self._clear_alive()
 
     # ---- 終局記録 ----
     def on_result(self):
