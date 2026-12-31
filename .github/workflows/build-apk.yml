@@ -97,3 +97,50 @@ jobs:
         with:
           name: henkazu-apk
           path: bin/*.apk
+
+  # ビルドした APK をエミュレータで起動し、落ちる原因（logcat）を取り出す。
+  # 失敗しても全体は失敗扱いにしない。結果は成果物「logcat」に入る。
+  emulator-test:
+    needs: build
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: henkazu-apk
+          path: apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Launch app on emulator and collect logcat
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r apk/*.apk || true
+            adb logcat -c
+            adb shell am start -n org.gokifu.henkazu/org.kivy.android.PythonActivity || true
+            sleep 25
+            adb logcat -d > logcat_full.txt || true
+            adb shell pidof org.gokifu.henkazu > pid.txt || true
+            adb shell "run-as org.gokifu.henkazu sh -c 'cat files/app/crash_*.log files/app/.kivy/logs/*.txt'" > app_logs.txt 2>&1 || true
+            grep -iE "python|kivy|SDL|FATAL|AndroidRuntime|libc|DEBUG|org.gokifu|dlopen|UnsatisfiedLink" logcat_full.txt > logcat_filtered.txt || true
+
+      - name: Upload logcat
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logcat
+          path: |
+            logcat_full.txt
+            logcat_filtered.txt
+            app_logs.txt
+            pid.txt
