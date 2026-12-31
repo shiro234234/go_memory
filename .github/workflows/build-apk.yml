@@ -70,6 +70,17 @@ jobs:
         run: |
           buildozer -v android debug 2>&1 | tee build.log
 
+      - name: Show which key signed the APK
+        if: always()
+        run: |
+          echo "--- keystore restored in this run? ---"
+          if [ -n "$KEYSTORE_B64" ]; then echo "secret DEBUG_KEYSTORE_B64: set"; else echo "secret DEBUG_KEYSTORE_B64: NOT SET (the APK is signed with a random key)"; fi
+          ls -l ~/.android/debug.keystore 2>&1 || true
+          keytool -list -v -keystore ~/.android/debug.keystore -storepass android 2>/dev/null | grep -i "SHA256" || true
+          echo "--- key that signed the APK ---"
+          AS=$(ls -d "$HOME"/.buildozer/android/platform/android-sdk/build-tools/*/ | sort -V | tail -1)apksigner
+          for f in bin/*.apk; do echo "$f"; "$AS" verify --print-certs "$f" | grep -i "SHA-256" || true; done
+
       - name: Show the end of the log (only on failure)
         if: failure()
         run: tail -n 150 build.log
