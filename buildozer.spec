@@ -4,21 +4,25 @@ package.name = henkazu
 package.domain = org.gokifu
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,ttf,otf,ttc
-version = 1.0.4
-requirements = python3,kivy==2.3.0
+version = 1.0.5
+requirements = python3,kivy
 orientation = all
 fullscreen = 0
 
-# Android
+# Android（Google Play の要件: API 36 向け、64bit、16KBページ対応の NDK）
 android.archs = arm64-v8a, armeabi-v7a
-android.api = 33
+android.api = 36
 android.minapi = 24
-android.ndk = 25b
+android.ndk = 28c
 android.accept_sdk_license = True
 android.allow_backup = True
+# Google Play に出すときは AAB 形式（buildozer android release で作る）
+android.release_artifact = aab
+# 戻るボタン／戻るジェスチャーを、これまでどおりアプリ側で受け取る
+android.extra_manifest_application_arguments = ./extra_manifest_application_arguments.xml
 
-# python-for-android を、Kivy 2.3.0（Python 3.11）で動く版に固定する（最新版は Python 3.14 になり合わない）
-p4a.branch = v2024.01.21
+# python-for-android（2026年5月版。Python 3.14 / Kivy 2.3.1 / Gradle 8.14 / NDK 28c が既定）
+p4a.branch = v2026.05.09
 
 [buildozer]
 log_level = 2
