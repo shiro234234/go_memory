@@ -38,7 +38,7 @@ import go_core as core
 from go_core import BLACK, EMPTY, WHITE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-APP_VERSION = '1.0.4'      # buildozer.spec の version と同じ値にする（Android では端末に入っている版を直接読む）
+APP_VERSION = '1.0.5'      # buildozer.spec の version と同じ値にする（Android では端末に入っている版を直接読む）
 
 
 def app_version():
@@ -344,6 +344,7 @@ class RootLayout(FloatLayout):
     def __init__(self, app, **kw):
         super().__init__(**kw)
         self.app = app
+        self.insets = (0, 0, 0, 0)       # 左・上・右・下（px）。システムバーに隠れない範囲に収めるための余白
         self.board = BoardView(app, size_hint=(None, None))
         self.panel = BoxLayout(orientation='vertical', size_hint=(None, None),
                                padding=dp(6), spacing=dp(4))
@@ -412,24 +413,26 @@ class RootLayout(FloatLayout):
         p.add_widget(self.grid)
 
     def relayout(self):
-        w, h = self.size
+        il, it, ir, ib = self.insets
+        x0, y0 = il, ib
+        w, h = self.width - il - ir, self.height - it - ib
         if w < 10 or h < 10:
             return
         land = w > h * 1.1
         if land:
             panel_w = min(max(w - h, dp(300)), dp(440))
             self.panel.size = (panel_w, h)
-            self.panel.pos = (w - panel_w, 0)
+            self.panel.pos = (x0 + w - panel_w, y0)
             self.board.size = (w - panel_w, h)
-            self.board.pos = (0, 0)
+            self.board.pos = (x0, y0)
             self.grid.cols = 2
             self.grid.size_hint_y = 5            # 10個 ÷ 2列 = 5段
         else:
             board_h = min(w, h - dp(350))
             self.board.size = (w, board_h)
-            self.board.pos = (0, h - board_h)
+            self.board.pos = (x0, y0 + h - board_h)
             self.panel.size = (w, h - board_h)
-            self.panel.pos = (0, 0)
+            self.panel.pos = (x0, y0)
             self.grid.cols = 3
             self.grid.size_hint_y = 4            # 10個 ÷ 3列 = 4段
         self.board.request()
@@ -655,6 +658,7 @@ class GoApp(App):
 
     def on_start(self):
         self._follow_system_rotation()
+        self._setup_system_bars()
 
     def _follow_system_rotation(self):
         """Android: 本体の「画面の自動回転」の設定に従う（オフなら回転しない、オンなら端末の向きに合わせる）。"""
@@ -674,6 +678,60 @@ class GoApp(App):
             set_orientation()
         except Exception as e:                              # 設定できなくてもアプリは続行する
             print('rotation setup failed:', e)
+
+    def _setup_system_bars(self):
+        """Android 15 以降（API 35+ を対象にしたアプリ）は、画面の端まで描く表示が必須になる。
+        Android のバージョンによらず同じ表示にそろえ、ステータスバー・ナビゲーションバーの分は自分で空ける。"""
+        if platform != 'android':
+            return
+        try:
+            from android.runnable import run_on_ui_thread
+            from jnius import autoclass
+            activity = autoclass('org.kivy.android.PythonActivity').mActivity
+            sdk = autoclass('android.os.Build$VERSION').SDK_INT
+
+            @run_on_ui_thread
+            def apply():
+                try:
+                    window = activity.getWindow()
+                    if sdk >= 30:
+                        window.setDecorFitsSystemWindows(False)
+                    else:           # LAYOUT_STABLE | LAYOUT_HIDE_NAVIGATION | LAYOUT_FULLSCREEN
+                        window.getDecorView().setSystemUiVisibility(0x100 | 0x200 | 0x400)
+                except Exception as e:
+                    print('edge-to-edge setup failed:', e)
+            apply()
+        except Exception as e:
+            print('system bars setup failed:', e)
+        for delay in (0.4, 1.2, 2.5):           # 起動直後は値が取れないことがあるので、少し待って何度か読む
+            Clock.schedule_once(self._apply_insets, delay)
+        Window.bind(size=lambda *a: Clock.schedule_once(self._apply_insets, 0.25))
+
+    def _read_insets(self):
+        """(左, 上, 右, 下) のシステムバーの大きさ(px)。読めなければ None。"""
+        if platform != 'android':
+            return (0, 0, 0, 0)
+        try:
+            from jnius import autoclass
+            activity = autoclass('org.kivy.android.PythonActivity').mActivity
+            wi = activity.getWindow().getDecorView().getRootWindowInsets()
+            if wi is None:
+                return None
+            if autoclass('android.os.Build$VERSION').SDK_INT >= 30:
+                t = autoclass('android.view.WindowInsets$Type')
+                ins = wi.getInsets(t.systemBars() | t.displayCutout())
+                return (ins.left, ins.top, ins.right, ins.bottom)
+            return (wi.getSystemWindowInsetLeft(), wi.getSystemWindowInsetTop(),
+                    wi.getSystemWindowInsetRight(), wi.getSystemWindowInsetBottom())
+        except Exception as e:
+            print('read insets failed:', e)
+            return None
+
+    def _apply_insets(self, *a):
+        ins = self._read_insets()
+        if ins is not None and tuple(ins) != tuple(self.root_w.insets):
+            self.root_w.insets = tuple(ins)
+            self.root_w.relayout()
 
     # ---- 設定 ----
     def _prefs_path(self):
