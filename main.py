@@ -38,6 +38,18 @@ import go_core as core
 from go_core import BLACK, EMPTY, WHITE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+APP_VERSION = '1.0.4'      # buildozer.spec の version と同じ値にする（Android では端末に入っている版を直接読む）
+
+
+def app_version():
+    if platform == 'android':
+        try:
+            from jnius import autoclass
+            act = autoclass('org.kivy.android.PythonActivity').mActivity
+            return act.getPackageManager().getPackageInfo(act.getPackageName(), 0).versionName
+        except Exception:
+            pass
+    return APP_VERSION
 
 # ---------------------------------------------------------------------------
 # 日本語フォント
@@ -823,7 +835,7 @@ class GoApp(App):
                 fn()
             return run
 
-        head = hrow(Label(text='メニュー', bold=True, color=C_PAPER, font_size=sp(18)),
+        head = hrow(Label(text=f'メニュー　v{app_version()}', bold=True, color=C_PAPER, font_size=sp(18)),
                     Btn('閉じる', on_release=lambda *a: v.dismiss(), size_hint_x=0.4))
         col.add_widget(head)
 
