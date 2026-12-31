@@ -11,9 +11,11 @@ orientation = all
 fullscreen = 0
 
 # Android（Google Play の要件: API 36 向け、64bit、16KBページ対応の NDK）
-android.archs = arm64-v8a, armeabi-v7a
+# 32bit(armeabi-v7a) は Python 3.12 の部品のビルドで失敗するため外す（Google Play は64bitが必須で、32bitは任意）
+android.archs = arm64-v8a
 android.api = 36
-android.minapi = 24
+# Python 3.12 の部品(grp)が使う関数が Android 8.0 (API 26) 以降でないと宣言されないため、最小を26にする
+android.minapi = 26
 android.ndk = 28c
 android.accept_sdk_license = True
 android.allow_backup = True
