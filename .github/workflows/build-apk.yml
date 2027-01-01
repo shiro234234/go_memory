@@ -78,6 +78,24 @@ jobs:
         run: |
           buildozer -v android debug 2>&1 | tee build.log
 
+      - name: Fix Python modules (add libpython dependency), re-align and re-sign
+        run: |
+          pip install patchelf
+          BT=$(ls -d "$HOME"/.buildozer/android/platform/android-sdk/build-tools/*/ | sort -V | tail -1)
+          KS="$HOME/.android/debug.keystore"
+          if [ ! -f "$KS" ]; then
+            mkdir -p ~/.android
+            keytool -genkey -v -keystore "$KS" -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          for f in bin/*.apk; do
+            python3 fix_pybundle.py "$f" /tmp/fixed-unaligned.apk
+            "${BT}zipalign" -p -f 4 /tmp/fixed-unaligned.apk /tmp/fixed-aligned.apk
+            "${BT}apksigner" sign --ks "$KS" --ks-pass pass:android --key-pass pass:android --ks-key-alias androiddebugkey \
+              --out "$f" /tmp/fixed-aligned.apk
+            "${BT}apksigner" verify --verbose "$f" | head -5
+          done
+
       - name: Show which key signed the APK
         if: always()
         run: |
