@@ -39,7 +39,7 @@ import go_core as core
 from go_core import BLACK, EMPTY, WHITE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-APP_VERSION = '1.0.8'      # buildozer.spec の version と同じ値にする（Android では端末に入っている版を直接読む）
+APP_VERSION = '1.0.9'      # buildozer.spec の version と同じ値にする（Android では端末に入っている版を直接読む）
 
 
 def app_version():
