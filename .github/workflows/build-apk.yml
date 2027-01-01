@@ -121,7 +121,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: henkazu-apk
+          name: igokiroku-apk
           path: bin/*.apk
 
   # ビルドした APK をエミュレータで起動し、落ちる原因（logcat）を取り出す。
@@ -138,7 +138,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: henkazu-apk
+          name: igokiroku-apk
           path: apk
 
       - name: Enable KVM
@@ -157,13 +157,13 @@ jobs:
           script: |
             adb install -r apk/*.apk || true
             adb logcat -c
-            adb shell am start -n org.gokifu.henkazu/org.kivy.android.PythonActivity || true
+            adb shell am start -n org.go.igokiroku/org.kivy.android.PythonActivity || true
             sleep 40
             adb exec-out screencap -p > screen.png || true
-            adb shell dumpsys package org.gokifu.henkazu | grep -E 'versionName|versionCode' > pkg.txt || true
+            adb shell dumpsys package org.go.igokiroku | grep -E 'versionName|versionCode' > pkg.txt || true
             adb logcat -d > logcat_full.txt || true
-            adb shell pidof org.gokifu.henkazu > pid.txt || true
-            adb shell "run-as org.gokifu.henkazu sh -c 'cat files/app/crash_*.log files/app/.kivy/logs/*.txt'" > app_logs.txt 2>&1 || true
+            adb shell pidof org.go.igokiroku > pid.txt || true
+            adb shell "run-as org.go.igokiroku sh -c 'cat files/app/crash_*.log files/app/.kivy/logs/*.txt'" > app_logs.txt 2>&1 || true
             grep -iE "python|kivy|SDL|FATAL|AndroidRuntime|libc|DEBUG|org.gokifu|dlopen|UnsatisfiedLink" logcat_full.txt > logcat_filtered.txt || true
 
       - name: Upload logcat
