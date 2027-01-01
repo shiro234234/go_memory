@@ -5,6 +5,7 @@
 #       （その結果 Python が起動できず、アプリがすぐ閉じる）。旧環境（Python 3.11）では依存が入っていた。
 #
 # 使い方: python3 fix_pybundle.py 入力.apk 出力.apk   （出力は未署名。あとで zipalign と apksigner を通す）
+#         python3 fix_pybundle.py 入力.aab 出力.aab   （AAB も同じ。base/lib/... の中を直す。あとで jarsigner で署名）
 import io, os, re, subprocess, sys, tarfile, tempfile, zipfile
 
 src, dst = sys.argv[1], sys.argv[2]
@@ -21,9 +22,9 @@ def is_aarch64_elf(data):
 
 
 zin = zipfile.ZipFile(src)
-bundles = [i for i in zin.infolist() if re.fullmatch(r'lib/[^/]+/libpybundle\.so', i.filename)]
+bundles = [i for i in zin.infolist() if re.fullmatch(r'(?:base/)?lib/[^/]+/libpybundle\.so', i.filename)]
 pylibs = {i.filename.rsplit('/', 1)[0]: os.path.basename(i.filename)
-          for i in zin.infolist() if re.fullmatch(r'lib/[^/]+/libpython3\.\d+\.so', i.filename)}
+          for i in zin.infolist() if re.fullmatch(r'(?:base/)?lib/[^/]+/libpython3\.\d+\.so', i.filename)}
 if not bundles:
     sys.exit('libpybundle.so が見つかりません')
 
