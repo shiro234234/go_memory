@@ -131,6 +131,10 @@ jobs:
     runs-on: ubuntu-22.04
     timeout-minutes: 40
     continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [34, 36]
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -146,7 +150,7 @@ jobs:
       - name: Launch app on emulator and collect logcat
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
           disable-animations: true
@@ -154,7 +158,9 @@ jobs:
             adb install -r apk/*.apk || true
             adb logcat -c
             adb shell am start -n org.gokifu.henkazu/org.kivy.android.PythonActivity || true
-            sleep 25
+            sleep 40
+            adb exec-out screencap -p > screen.png || true
+            adb shell dumpsys package org.gokifu.henkazu | grep -E 'versionName|versionCode' > pkg.txt || true
             adb logcat -d > logcat_full.txt || true
             adb shell pidof org.gokifu.henkazu > pid.txt || true
             adb shell "run-as org.gokifu.henkazu sh -c 'cat files/app/crash_*.log files/app/.kivy/logs/*.txt'" > app_logs.txt 2>&1 || true
@@ -164,9 +170,11 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: logcat
+          name: logcat-api${{ matrix.api }}
           path: |
             logcat_full.txt
             logcat_filtered.txt
             app_logs.txt
             pid.txt
+            pkg.txt
+            screen.png
