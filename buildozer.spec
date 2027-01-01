@@ -1,7 +1,7 @@
 [app]
-title = 変化図記録
-package.name = henkazu
-package.domain = org.gokifu
+title = 自分専用囲碁記録
+package.name = igokiroku
+package.domain = org.go
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,ttf,otf,ttc
 version = 1.0.9
