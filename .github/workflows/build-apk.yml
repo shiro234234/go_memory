@@ -65,6 +65,14 @@ jobs:
           mkdir -p ~/.android
           echo "$KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
 
+      - name: Patch python-for-android start.c (diagnostics + ignore PYTHONHOME)
+        run: |
+          git clone --depth 1 --branch v2026.05.09 https://github.com/kivy/python-for-android.git "$HOME/p4a-src"
+          python3 patch_p4a_start.py "$HOME/p4a-src"
+          # CI 上だけ、パッチ済みの p4a を使う（リポジトリの buildozer.spec は変えない）
+          sed -i "s|^p4a.branch.*|p4a.source_dir = $HOME/p4a-src|" buildozer.spec
+          grep -n "^p4a" buildozer.spec
+
       - name: Build APK
         shell: bash
         run: |
