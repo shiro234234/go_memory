@@ -39,7 +39,7 @@ import go_core as core
 from go_core import BLACK, EMPTY, WHITE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-APP_VERSION = '1.0.10'      # buildozer.spec の version と同じ値にする（Android では端末に入っている版を直接読む）
+APP_VERSION = '1.0.11'      # buildozer.spec の version と同じ値にする（Android では端末に入っている版を直接読む）
 
 
 def app_version():
@@ -420,7 +420,6 @@ class RootLayout(FloatLayout):
             ('終局最少1手', lambda: app.model.least_results_moves(1)),
             ('地を数える', lambda: app.model.toggle_score_mode()),
             ('終局記録', app.on_result),
-            ('死石を自動判定', lambda: app.model.auto_dead()),
             ('記録を隠す', app.toggle_previews),
         ]
         for text, fn in items:
@@ -447,7 +446,7 @@ class RootLayout(FloatLayout):
             self.board.size = (w - panel_w, h)
             self.board.pos = (x0, y0)
             self.grid.cols = 2
-            self.grid.size_hint_y = 5            # 10個 ÷ 2列 = 5段
+            self.grid.size_hint_y = 5            # 9個 ÷ 2列 = 5段
         else:
             board_h = min(w, h - dp(350))
             self.board.size = (w, board_h)
@@ -455,7 +454,7 @@ class RootLayout(FloatLayout):
             self.panel.size = (w, h - board_h)
             self.panel.pos = (x0, y0)
             self.grid.cols = 3
-            self.grid.size_hint_y = 4            # 10個 ÷ 3列 = 4段
+            self.grid.size_hint_y = 3            # 9個 ÷ 3列 = 3段
         self.board.request()
 
     def refresh(self):
