@@ -1,10 +1,11 @@
 [app]
 title = 自分専用囲碁記録
+icon.filename = %(source.dir)s/icon.png
 package.name = igokiroku
 package.domain = org.go
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,ttf,otf,ttc
-version = 1.0.9
+version = 1.0.10
 # Python 3.13 以降だと、requests の依存(charset_normalizer)が Android 用の既製ホイールに解決されて入れられないため、3.12 に固定する
 requirements = python3==3.12.12,hostpython3==3.12.12,kivy
 orientation = all

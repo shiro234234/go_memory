@@ -39,7 +39,7 @@ import go_core as core
 from go_core import BLACK, EMPTY, WHITE
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-APP_VERSION = '1.0.9'      # buildozer.spec の version と同じ値にする（Android では端末に入っている版を直接読む）
+APP_VERSION = '1.0.10'      # buildozer.spec の version と同じ値にする（Android では端末に入っている版を直接読む）
 
 
 def app_version():
@@ -89,14 +89,34 @@ def hexc(h, a=1.0):
     return (r, g, b, a)
 
 
-C_BG = hexc(core.COLOR_BG)
-C_PANEL = hexc(core.COLOR_PANEL)
 C_WOOD = hexc(core.COLOR_WOOD)
 C_INK = hexc(core.COLOR_INK)
-C_PAPER = hexc(core.COLOR_PAPER)
 C_SHU = hexc(core.COLOR_SHU)
-C_BTN = hexc('#2e2b27')
-C_GRAY = hexc('#8f8878')
+
+# 画面の配色（盤の木目・石の色は共通。背景・パネル・文字・ボタンの色だけ切り替える）
+THEMES = {
+    'dark': dict(bg=core.COLOR_BG, panel=core.COLOR_PANEL, paper=core.COLOR_PAPER,
+                 btn='#2e2b27', btn_down='#4a453d', tbtn_down='#7a3a2a', gray='#8f8878'),
+    'light': dict(bg='#f1eee6', panel='#e4dfd3', paper='#231f1a',
+                  btn='#d3cdbd', btn_down='#b9b19d', tbtn_down='#e3a896', gray='#6a6456'),
+}
+THEME_NAMES = (('dark', '黒背景'), ('light', '白背景'))
+theme_name = 'dark'
+C_BG = C_PANEL = C_PAPER = C_BTN = C_GRAY = C_BTN_DOWN = C_TBTN_DOWN = None
+
+
+def apply_theme(name):
+    global theme_name, C_BG, C_PANEL, C_PAPER, C_BTN, C_GRAY, C_BTN_DOWN, C_TBTN_DOWN
+    if name not in THEMES:
+        name = 'dark'
+    t = THEMES[name]
+    theme_name = name
+    C_BG, C_PANEL, C_PAPER = hexc(t['bg']), hexc(t['panel']), hexc(t['paper'])
+    C_BTN, C_GRAY = hexc(t['btn']), hexc(t['gray'])
+    C_BTN_DOWN, C_TBTN_DOWN = hexc(t['btn_down']), hexc(t['tbtn_down'])
+
+
+apply_theme('dark')
 
 
 class Btn(Button):
@@ -109,7 +129,7 @@ class Btn(Button):
         self.bind(state=self._on_state)
 
     def _on_state(self, *a):
-        self.background_color = hexc('#4a453d') if self.state == 'down' else C_BTN
+        self.background_color = C_BTN_DOWN if self.state == 'down' else C_BTN
 
 
 class TBtn(ToggleButton):
@@ -123,7 +143,7 @@ class TBtn(ToggleButton):
         self._on_state()
 
     def _on_state(self, *a):
-        self.background_color = hexc('#7a3a2a') if self.state == 'down' else C_BTN
+        self.background_color = C_TBTN_DOWN if self.state == 'down' else C_BTN
 
 
 class KivyScheduler:
@@ -640,6 +660,8 @@ class GoApp(App):
         core.set_data_dir(self.user_data_dir)
         if platform not in ('android', 'ios'):
             Window.size = (430, 900)       # パソコンで試すとき
+        prefs = self._load_prefs()
+        apply_theme(prefs.get('theme', 'dark'))
         Window.clearcolor = C_BG
         Window.softinput_mode = 'below_target'
         self._modals = []
@@ -647,7 +669,6 @@ class GoApp(App):
         self.menu_view = None
         self.root_w = RootLayout(self)
         Window.bind(on_keyboard=self._on_keyboard)
-        prefs = self._load_prefs()
         self.show_previews = bool(prefs.get('show_previews', True))
         saved = prefs.get('size')
         if isinstance(saved, int) and core.MIN_SIZE <= saved <= core.MAX_SIZE:
@@ -753,6 +774,25 @@ class GoApp(App):
                 json.dump(prefs, f)
         except OSError:
             pass
+
+    def set_theme(self, name):
+        """背景（配色）を切り替える。画面を作り直して、すぐ反映する。"""
+        if name == theme_name or name not in THEMES:
+            return
+        apply_theme(name)
+        self._save_prefs(theme=name)
+        Window.clearcolor = C_BG
+        old = self.root_w
+        new = RootLayout(self)
+        new.insets = old.insets
+        Window.remove_widget(old)
+        Window.add_widget(new)
+        self.root_w = new
+        self.root = new
+        self._toast_widget = None
+        self.model.on_render = new.refresh
+        new.relayout()
+        new.refresh()
 
     def toggle_previews(self):
         self.show_previews = not self.show_previews
@@ -998,6 +1038,16 @@ class GoApp(App):
         col.add_widget(hrow(
             Btn('手順テキスト', on_release=lambda *a: self.show_export('手順テキスト', m.export_text())),
             Btn('SGF', on_release=lambda *a: self.show_export('SGF', m.export_sgf()))))
+
+        # 背景色
+        col.add_widget(section_title('背景色'))
+        trow = BoxLayout(orientation='horizontal', size_hint_y=None, height=dp(44), spacing=dp(4))
+        for key, label in THEME_NAMES:
+            b = TBtn(label, group='theme', state='down' if theme_name == key else 'normal',
+                     allow_no_selection=False)
+            b.bind(on_release=lambda inst, key=key: (v.dismiss(), self.set_theme(key)) if key != theme_name else None)
+            trow.add_widget(b)
+        col.add_widget(trow)
 
         # そのほか
         col.add_widget(section_title('そのほか'))
